@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PEA Timer" />
+  <title>PEA Timer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      background: #fff;
+      color: #000;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 20px) 24px env(safe-area-inset-bottom, 34px);
+      padding-top: max(env(safe-area-inset-top), 56px);
+      padding-bottom: max(env(safe-area-inset-bottom), 52px);
+      user-select: none;
+    }
+
+    /* ── Mode Selector ── */
+    .mode-selector {
+      display: flex;
+      background: #efefef;
+      border-radius: 18px;
+      padding: 2px;
+      width: 100%;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 8px;
+      border: none;
+      background: transparent;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+      color: #888;
+    }
+
+    .mode-btn.active {
+      background: #000;
+      color: #fff;
+    }
+
+    .mode-btn .emoji { font-size: 22px; line-height: 1; }
+    .mode-btn .label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* ── Timer Display ── */
+    .timer-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .mode-label {
+      font-size: 15px;
+      font-weight: 500;
+      color: #999;
+      letter-spacing: 2px;
+    }
+
+    .timer {
+      font-size: 76px;
+      font-weight: 100;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #999;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ccc;
+      transition: background 0.2s;
+    }
+
+    .dot.running {
+      background: #000;
+      animation: pulse 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to   { transform: scale(1.4); }
+    }
+
+    /* ── Buttons ── */
+    .controls { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+
+    .btn-row { display: flex; gap: 12px; }
+
+    .btn {
+      flex: 1;
+      padding: 20px;
+      border: none;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); opacity: 0.85; }
+
+    .btn-primary   { background: #000; color: #fff; }
+    .btn-secondary { background: #f0f0f0; color: #000; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: max(env(safe-area-inset-bottom), 34px);
+      bottom: calc(max(env(safe-area-inset-bottom), 34px) + 80px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(0,0,0,0.85);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- Mode Selector -->
+  <div class="mode-selector">
+    <button class="mode-btn" data-mode="Plan"    onclick="selectMode('Plan')">
+      <span class="emoji">📋</span><span class="label">Plan</span>
+    </button>
+    <button class="mode-btn active" data-mode="Execute" onclick="selectMode('Execute')">
+      <span class="emoji">⚡️</span><span class="label">Execute</span>
+    </button>
+    <button class="mode-btn" data-mode="Arrange" onclick="selectMode('Arrange')">
+      <span class="emoji">🧹</span><span class="label">Arrange</span>
+    </button>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-area">
+    <div class="mode-label" id="modeLabel">⚡️ Execute</div>
+    <div class="timer" id="timer">00:00</div>
+    <div class="status">
+      <div class="dot" id="dot"></div>
+      <span id="statusText">대기 중</span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls" id="controls">
+    <button class="btn btn-primary" onclick="startTimer()">시작</button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+<script>
+  const EMOJI = { Plan: "📋", Execute: "⚡️", Arrange: "🧹" };
+
+  let selectedMode   = "Execute";
+  let isRunning      = false;
+  let startDate      = null;
+  let pausedDuration = 0;
+  let pauseStart     = null;
+  let tickInterval   = null;
+
+  // ── Mode ──────────────────────────────────
+  function selectMode(mode) {
+    if (isRunning || elapsed() > 0) {
+      finishSession("모드 전환 → " + mode);
+    }
+    selectedMode = mode;
+    document.querySelectorAll(".mode-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.mode === mode);
+    });
+    document.getElementById("modeLabel").textContent = EMOJI[mode] + " " + mode;
+  }
+
+  // ── Timer ─────────────────────────────────
+  function elapsed() {
+    if (!startDate) return 0;
+    if (pauseStart) return pausedDuration + (pauseStart - startDate) / 1000;
+    return pausedDuration + (Date.now() - startDate) / 1000;
+  }
+
+  function startTimer() {
+    startDate      = Date.now();
+    pausedDuration = 0;
+    pauseStart     = null;
+    isRunning      = true;
+    tickInterval   = setInterval(tick, 500);
+    tick();
+    renderControls();
+  }
+
+  function pauseTimer() {
+    if (!isRunning) return;
+    pauseStart = Date.now();
+    isRunning  = false;
+    clearInterval(tickInterval);
+    renderControls();
+  }
+
+  function resumeTimer() {
+    if (isRunning || !pauseStart) return;
+    pausedDuration += (Date.now() - pauseStart) / 1000;
+    pauseStart     = null;
+    isRunning      = true;
+    tickInterval   = setInterval(tick, 500);
+    renderControls();
+  }
+
+  function completeTimer() {
+    finishSession("");
+  }
+
+  function finishSession(note) {
+    if (!startDate && elapsed() === 0) return;
+
+    const dur     = elapsed();
+    const endMs   = Date.now();
+    const startMs = endMs - dur * 1000;
+    const mode    = selectedMode;
+
+    clearInterval(tickInterval);
+    isRunning      = false;
+    startDate      = null;
+    pausedDuration = 0;
+    pauseStart     = null;
+    tick();
+    renderControls();
+
+    // Notion 기록
+    fetch("/log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode,
+        start:        isoString(startMs),
+        end:          isoString(endMs),
+        duration_sec: Math.round(dur),
+        note,
+      }),
+    })
+    .then(r => r.json())
+    .then(r => {
+      if (r.ok) showToast("✓ " + EMOJI[mode] + " " + mode + "  " + fmtSec(Math.round(dur)) + " 저장됨");
+      else      showToast("⚠️ Notion 저장 실패");
+    })
+    .catch(() => showToast("⚠️ 서버 연결 실패"));
+  }
+
+  // ── Tick ──────────────────────────────────
+  function tick() {
+    document.getElementById("timer").textContent = fmtSec(Math.floor(elapsed()));
+    const dot        = document.getElementById("dot");
+    const statusText = document.getElementById("statusText");
+    if (isRunning) {
+      dot.className  = "dot running";
+      statusText.textContent = "실행 중";
+    } else if (elapsed() > 0) {
+      dot.className  = "dot";
+      statusText.textContent = "일시정지";
+    } else {
+      dot.className  = "dot";
+      statusText.textContent = "대기 중";
+    }
+  }
+
+  // ── Controls ──────────────────────────────
+  function renderControls() {
+    const c = document.getElementById("controls");
+    if (!startDate && elapsed() === 0) {
+      c.innerHTML = `<button class="btn btn-primary" onclick="startTimer()">시작</button>`;
+    } else {
+      const pauseLabel = isRunning ? "일시정지" : "재개";
+      c.innerHTML = `
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="${isRunning ? 'pauseTimer()' : 'resumeTimer()'}">
+            ${pauseLabel}
+          </button>
+          <button class="btn btn-primary" onclick="completeTimer()">완료</button>
+        </div>`;
+    }
+  }
+
+  // ── Helpers ───────────────────────────────
+  function fmtSec(s) {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
+    return `${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
+  }
+
+  function isoString(ms) {
+    const d      = new Date(ms);
+    const offset = -d.getTimezoneOffset();
+    const sign   = offset >= 0 ? "+" : "-";
+    const hh     = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
+    const mm     = String(Math.abs(offset) % 60).padStart(2, "0");
+    const local  = new Date(ms - d.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 19) + sign + hh + ":" + mm;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+</script>
+</body>
+</html>
