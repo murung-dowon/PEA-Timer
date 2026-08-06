@@ -27,6 +27,22 @@ echo -e "${GREEN}✅ 앱 디렉토리 생성:${NC} $APP_DIR"
 cp "$SCRIPT_DIR/pea_timer.py" "$APP_DIR/"
 echo -e "${GREEN}✅ 스크립트 복사 완료${NC}"
 
+# ─── 2-1. .env 복사 (NOTION_DATABASE_ID 필수) ──
+if [ -f "$SCRIPT_DIR/.env" ]; then
+  cp "$SCRIPT_DIR/.env" "$APP_DIR/"
+  echo -e "${GREEN}✅ .env 복사 완료${NC}"
+else
+  echo ""
+  echo -e "${RED}❌ .env 파일이 없습니다.${NC}"
+  echo -e "   ${YELLOW}$SCRIPT_DIR/.env${NC} 를 만들고 아래 내용을 넣어주세요:"
+  echo ""
+  echo -e "     ${CYAN}NOTION_DATABASE_ID=<노션 DB ID 32자>${NC}"
+  echo ""
+  echo -e "   (.env.example 참고) 그 다음 ./install.sh 를 다시 실행하세요."
+  echo ""
+  exit 1
+fi
+
 # ─── 3. 의존성 설치 ────────────────────
 echo -e "${CYAN}📦 패키지 설치 중 (rumps, notion-client, python-dotenv)...${NC}"
 pip3 install rumps notion-client python-dotenv --quiet --break-system-packages 2>/dev/null \

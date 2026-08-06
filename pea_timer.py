@@ -22,7 +22,14 @@ info["LSUIElement"] = "1"
 # ─────────────────────────────────────────────
 # 노션 설정
 # ─────────────────────────────────────────────
-NOTION_DATABASE_ID = os.environ["NOTION_DATABASE_ID"]
+NOTION_DATABASE_ID = os.environ.get("NOTION_DATABASE_ID")
+if not NOTION_DATABASE_ID:
+    raise SystemExit(
+        "NOTION_DATABASE_ID가 설정되지 않았습니다.\n"
+        f"{os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')} 파일을 만들고\n"
+        "  NOTION_DATABASE_ID=<노션 DB ID 32자>\n"
+        "를 넣어주세요. (.env.example 참고)"
+    )
 
 CONFIG_DIR = os.path.expanduser("~/Library/Application Support/PEA-Timer")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
