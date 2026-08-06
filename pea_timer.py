@@ -11,8 +11,13 @@ import os
 import threading
 from datetime import datetime, date
 from dotenv import load_dotenv
+from Foundation import NSBundle
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+# 독(Dock)에 아이콘을 띄우지 않고 메뉴바에서만 백그라운드로 실행
+info = NSBundle.mainBundle().infoDictionary()
+info["LSUIElement"] = "1"
 
 # ─────────────────────────────────────────────
 # 노션 설정
