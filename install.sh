@@ -28,9 +28,9 @@ cp "$SCRIPT_DIR/pea_timer.py" "$APP_DIR/"
 echo -e "${GREEN}✅ 스크립트 복사 완료${NC}"
 
 # ─── 3. 의존성 설치 ────────────────────
-echo -e "${CYAN}📦 패키지 설치 중 (rumps, notion-client)...${NC}"
-pip3 install rumps notion-client --quiet --break-system-packages 2>/dev/null \
-  || pip3 install rumps notion-client --quiet
+echo -e "${CYAN}📦 패키지 설치 중 (rumps, notion-client, python-dotenv)...${NC}"
+pip3 install rumps notion-client python-dotenv --quiet --break-system-packages 2>/dev/null \
+  || pip3 install rumps notion-client python-dotenv --quiet
 echo -e "${GREEN}✅ 패키지 설치 완료${NC}"
 
 # ─── 4. Python 경로 확인 ───────────────
